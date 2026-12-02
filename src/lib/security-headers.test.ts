@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -38,5 +40,84 @@ describe("security headers", () => {
     // Exact count: vite.config.ts spreads this object into nitro routeRules, so a new header must be
     // reviewed for both environments rather than added silently.
     expect(Object.keys(securityResponseHeaders)).toHaveLength(4);
+  });
+});
+
+// Wasmer Edge serves the prerendered bundle with Static Web Server, which never runs src/server.ts or
+// nitro's routeRules: settings/config.toml is a second, independent copy of this policy. These
+// assertions fail if the two copies drift.
+describe("static hosting policy", () => {
+  const edgeConfig = readFileSync(resolve(process.cwd(), "settings/config.toml"), "utf8");
+
+  it("mirrors every runtime header in the edge config", () => {
+    for (const [name, value] of Object.entries(securityResponseHeaders)) {
+      expect(edgeConfig).toContain(`${name} = "${value}"`);
+    }
+    expect(edgeConfig).toContain(
+      'Strict-Transport-Security = "max-age=31536000; includeSubDomains"',
+    );
+  });
+
+  it("serves compressed bodies and precompressed assets", () => {
+    expect(edgeConfig).toContain("compression = true");
+    expect(edgeConfig).toContain("compression-static = true");
+  });
+});
+
+// Secret scanners report "@azure/keyvault-secrets" in the lockfiles as a hardcoded credential
+// (CWE-798). The name comes from unstorage, which lists Azure integration packages as optional peers,
+// so it must never appear as an installed dependency and must always carry a version range rather
+// than a value that could hold a key.
+describe("lockfile azure-vault matches are dependency metadata", () => {
+  const semverRange = /^\^?\d+\.\d+\.\d+/;
+
+  it("lists the package as a peer dependency in bun.lock", () => {
+    const line = readFileSync(resolve(process.cwd(), "bun.lock"), "utf8")
+      .split("\n")
+      .find((entry) => entry.includes("@azure/keyvault-secrets"));
+
+    expect(line).toBeDefined();
+    expect(line).toContain('"peerDependencies"');
+    expect(line).toMatch(/"@azure\/keyvault-secrets": "\^\d+\.\d+\.\d+"/);
+  });
+
+  it("never installs the package as a real dependency in package-lock.json", () => {
+    const lockfile = JSON.parse(readFileSync(resolve(process.cwd(), "package-lock.json"), "utf8"));
+    const installed: string[] = [];
+
+    for (const [path, entry] of Object.entries<Record<string, unknown>>(lockfile.packages)) {
+      for (const field of ["dependencies", "devDependencies", "optionalDependencies"]) {
+        const deps = entry[field] as Record<string, string> | undefined;
+        if (deps && "@azure/keyvault-secrets" in deps) installed.push(`${path} -> ${field}`);
+      }
+    }
+
+    expect(installed).toEqual([]);
+  });
+
+  it("records a version range or the optional flag, never a secret value", () => {
+    const lockfile = JSON.parse(readFileSync(resolve(process.cwd(), "package-lock.json"), "utf8"));
+    const shapes: unknown[] = [];
+
+    const collect = (node: unknown) => {
+      if (Array.isArray(node)) {
+        for (const child of node) collect(child);
+        return;
+      }
+      if (node === null || typeof node !== "object") return;
+
+      for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+        if (key === "@azure/keyvault-secrets") shapes.push(value);
+        else collect(value);
+      }
+    };
+    collect(lockfile);
+
+    expect(shapes.length).toBeGreaterThan(0);
+    for (const shape of shapes) {
+      const isRange = typeof shape === "string" && semverRange.test(shape);
+      const isMeta = typeof shape === "object" && shape !== null && "optional" in shape;
+      expect(isRange || isMeta).toBe(true);
+    }
   });
 });

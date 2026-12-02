@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "bun x --bun --no-install vite dev",
     "build": "bun x --bun --no-install vite build",
+    "build:static": "BUILD_TARGET=static bun x --bun --no-install vite build",
     "build:dev": "bun x --bun --no-install vite build --mode development",
     "preview": "node .output/server/index.mjs",
     "lint": "bun x --bun --no-install eslint .",

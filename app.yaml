@@ -1,0 +1,11 @@
+# Wasmer Edge app manifest: `wasmer deploy` reads this file from the repository root.
+#
+# `package: .` makes the CLI publish the local wasmer.toml as a new package version before creating
+# the release, so run `bun run build:static` first — the package maps dist/client, which is gitignored.
+# The public URL is https://<name>.wasmer.app, or https://<name>-<owner>.wasmer.app when that name is
+# already taken. Change owner/name to match your Wasmer account before deploying.
+
+kind: wasmer.io/App.v0
+owner: ddounianm
+name: vibetrip
+package: .

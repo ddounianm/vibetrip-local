@@ -1,0 +1,31 @@
+# Wasmer Edge package for the static (prerendered) build.
+#
+# `bun run build:static` prerenders every route into dist/client; this manifest bundles that output
+# with the Wasmer Static Web Server package, which is the component that actually sets the response
+# headers and compresses bodies in the static path. Nitro's routeRules only apply to the node-server
+# bundle built by `bun run build`, so settings/config.toml has to mirror src/lib/security-headers.ts.
+#
+# Run `bun run build:static` before `wasmer deploy`: dist/ is gitignored and the package upload fails
+# if the mapping below points at a directory that does not exist yet.
+
+[package]
+name = "ddounianm/vibetrip"
+version = "0.1.0"
+description = "VibeTrip — Destinations méditerranéennes, questions de discussion et sorties entre amis."
+repository = "https://github.com/ddounianm/vibetrip-local"
+license = "MIT"
+
+[dependencies]
+"wasmer/static-web-server" = "^1"
+
+[fs]
+"/public" = "dist/client"
+"/settings" = "settings"
+
+[[command]]
+name = "web"
+module = "wasmer/static-web-server:webserver"
+runner = "https://webc.org/runner/wasi"
+
+[command.annotations.wasi]
+main-args = ["-w", "/settings/config.toml"]

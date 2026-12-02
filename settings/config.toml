@@ -1,0 +1,22 @@
+# Static Web Server configuration used by the Wasmer Edge deployment (see wasmer.toml).
+#
+# This file is the header/compression source of truth for the static build. The node-server bundle
+# applies the same policy from src/lib/security-headers.ts, so keep the directive lists in sync when
+# either changes. `root` refers to the "/public" mapping declared in wasmer.toml, not to a repo path.
+
+[general]
+root = "./public"
+index-files = "index.html"
+# `compression` encodes on the fly, which is what the plain static build needs because
+# `bun run build:static` skips nitro and therefore writes no .br/.gz siblings. `compression-static`
+# lets those precompressed variants be served directly if the bundle ever contains them.
+compression = true
+compression-static = true
+security-headers = true
+
+[advanced]
+
+# Applied to every response. HSTS is only honoured by browsers over HTTPS, which is what Edge serves.
+[[advanced.headers]]
+source = "/**"
+headers = { Content-Security-Policy = "default-src 'self'; base-uri 'self'; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'self'; frame-src 'none'; img-src 'self' data: blob: https://files.cdn-files-a.com https://cdn-cms.f-static.net https://cdn-cms.f-static.com https://static.s123-cdn-static-d.com; object-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", Referrer-Policy = "strict-origin-when-cross-origin", X-Content-Type-Options = "nosniff", X-Frame-Options = "SAMEORIGIN", Strict-Transport-Security = "max-age=31536000; includeSubDomains" }

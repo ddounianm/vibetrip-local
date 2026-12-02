@@ -7,6 +7,11 @@ import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { securityResponseHeaders } from "./src/lib/security-headers.ts";
 
+// A static host (Wasmer Static Web Server) serves the prerendered HTML itself and applies headers and
+// compression at the edge, so BUILD_TARGET=static drops nitro: prerender needs Start's own
+// dist/server/server.js, and nitro replaces that output with .output.
+const staticBuild = process.env["BUILD_TARGET"] === "static";
+
 // Plugin order is load-bearing: tsconfigPaths must resolve "@" aliases before tanstackStart splits
 // client/server graphs, and nitro is registered after Start so it wraps the already-built SSR output.
 export default defineConfig(({ command }) => ({
@@ -15,6 +20,13 @@ export default defineConfig(({ command }) => ({
     tsconfigPaths({ projects: ["./tsconfig.json"] }),
     tanstackStart({
       server: { entry: "server" },
+      prerender: staticBuild
+        ? {
+            enabled: true,
+            crawlLinks: true,
+            failOnError: true,
+          }
+        : { enabled: false },
       // Build-time guard: a client-reachable import of server/** or "server-only" fails the build
       // instead of silently bundling server credentials into browser code.
       importProtection: {
@@ -27,7 +39,7 @@ export default defineConfig(({ command }) => ({
     }),
     // Nitro produces the deployable node-server only for `build`; `dev` is served by Vite, so adding
     // it there would precompress assets and hide the src/server.ts header/compression path.
-    ...(command === "build"
+    ...(command === "build" && !staticBuild
       ? [
           nitro({
             preset: "node-server",
