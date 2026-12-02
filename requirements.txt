@@ -1,0 +1,6 @@
+# VibeTrip system requirements
+# This is a Node.js/Bun project, not a Python project.
+# Install JavaScript dependencies with: bun install
+Git
+Node.js >= 22.12.0
+Bun >= 1.4.0

@@ -1,17 +1,68 @@
 # VibeTrip
 
-Standalone local TanStack Start application.
+VibeTrip is a standalone React and TanStack Start web app for discovering Mediterranean destinations, starting conversations, and planning outings with friends.
+
+## Features
+
+- **Blue Escape:** browse destinations, filter by city or activity, search, and save favorites.
+- **TalkBox:** explore questions by category, draw a random question, and save favorites.
+- **Let's Go:** choose an outing, adjust participants, compare a budget, and prepare an email summary.
+- Favorites are stored locally in the browser.
+
+## Tech stack
+
+- React 19
+- TanStack Start and TanStack Router
+- TypeScript
+- Vite 8
+- Tailwind CSS 4
+- Radix UI and shadcn/ui components
+- Nitro
+- Vitest and Testing Library
+
+## Repository
+
+```text
+https://github.com/ddounianm/vibetrip-local.git
+```
 
 ## Requirements
 
+Install the following before running the project:
+
+- Git
 - Node.js 22.12 or newer
 - Bun 1.4 or newer
 
-## Install
+See [requirements.txt](requirements.txt) for the system requirement checklist. JavaScript package dependencies are defined in [package.json](package.json) and locked in [bun.lock](bun.lock); this is not a Python project and does not use `pip`.
+
+## Clone and install
 
 ```sh
+git clone https://github.com/ddounianm/vibetrip-local.git
+cd vibetrip-local
 bun install
 ```
+
+## Environment setup
+
+No secrets or environment variables are required to run VibeTrip locally.
+
+Create a local environment file from the provided template:
+
+**Windows PowerShell**
+
+```powershell
+Copy-Item .env.example .env
+```
+
+**macOS or Linux**
+
+```sh
+cp .env.example .env
+```
+
+The `.env` file is ignored by Git. Use it only for local overrides and never commit credentials or other secrets. The tracked [.env.example](.env.example) contains no secret values.
 
 ## Run locally
 
@@ -21,7 +72,19 @@ bun run dev
 
 Open http://127.0.0.1:8081.
 
-## Verify
+## Available scripts
+
+| Command              | Purpose                                                                  |
+| -------------------- | ------------------------------------------------------------------------ |
+| `bun run dev`        | Start the Vite development server on port 8081.                          |
+| `bun run build`      | Create the production client, SSR, and Nitro server build.               |
+| `bun run preview`    | Start the built Nitro Node.js server after running the production build. |
+| `bun run test`       | Run the Vitest suite once.                                               |
+| `bun run test:watch` | Run Vitest in watch mode.                                                |
+| `bun run lint`       | Run ESLint.                                                              |
+| `bun run format`     | Format the project with Prettier.                                        |
+
+## Verify the project
 
 ```sh
 bun run test
@@ -29,4 +92,50 @@ bun run lint
 bun run build
 ```
 
-The production build uses Nitro's Node.js server preset and is written to `.output`.
+The production build uses Nitro's Node.js server preset and writes its output to `.output`.
+
+## Production preview
+
+Build the app first, then start the generated Node.js server:
+
+```sh
+bun run build
+bun run preview
+```
+
+By default, open http://127.0.0.1:3000. To use another port on Windows PowerShell:
+
+```powershell
+$env:PORT = "8082"
+bun run preview
+```
+
+On macOS or Linux:
+
+```sh
+PORT=8082 bun run preview
+```
+
+## Project structure
+
+```text
+public/                 Static public assets
+src/
+  assets/               Local image assets
+  components/           Reusable UI and site components
+  data/vibetrip.ts      Destinations, questions, outings, and prices
+  hooks/                Browser hooks, including favorites
+  lib/                  Shared utilities and outing-price calculations
+  routes/               File-based application routes
+  test/                 Test setup and routing tests
+  router.tsx            Router configuration
+  server.ts             Server entry and SSR error handling
+  start.ts              Server middleware configuration
+  styles.css            Global styles
+```
+
+## Notes
+
+- Some destination and section images are loaded from external CDN URLs, so internet access is required to display them.
+- Outing prices are indicative estimates. VibeTrip does not process payments.
+- Generated dependencies and build output are intentionally excluded from Git.
