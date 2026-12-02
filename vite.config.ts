@@ -7,12 +7,16 @@ import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { securityResponseHeaders } from "./src/lib/security-headers.ts";
 
+// Plugin order is load-bearing: tsconfigPaths must resolve "@" aliases before tanstackStart splits
+// client/server graphs, and nitro is registered after Start so it wraps the already-built SSR output.
 export default defineConfig(({ command }) => ({
   plugins: [
     tailwindcss(),
     tsconfigPaths({ projects: ["./tsconfig.json"] }),
     tanstackStart({
       server: { entry: "server" },
+      // Build-time guard: a client-reachable import of server/** or "server-only" fails the build
+      // instead of silently bundling server credentials into browser code.
       importProtection: {
         behavior: "error",
         client: {
@@ -21,12 +25,16 @@ export default defineConfig(({ command }) => ({
         },
       },
     }),
+    // Nitro produces the deployable node-server only for `build`; `dev` is served by Vite, so adding
+    // it there would precompress assets and hide the src/server.ts header/compression path.
     ...(command === "build"
       ? [
           nitro({
             preset: "node-server",
             compressPublicAssets: { gzip: true, brotli: true },
             routeRules: {
+              // Same header set src/server.ts applies at runtime, plus HSTS: nitro serves static
+              // assets without the fetch handler, so it needs its own copy of the policy.
               "/**": {
                 headers: {
                   ...securityResponseHeaders,
@@ -41,6 +49,8 @@ export default defineConfig(({ command }) => ({
   ],
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    // React and react-query must stay single-instance: nested copies break hooks and let a second
+    // QueryClientProvider shadow the one created per request in src/router.tsx.
     dedupe: [
       "react",
       "react-dom",
@@ -51,6 +61,8 @@ export default defineConfig(({ command }) => ({
     ],
   },
   server: {
+    // Loopback only and strictPort: the dev server has no auth, so it must not be reachable from the
+    // LAN, and failing fast beats silently shifting to a port another process already owns.
     host: "127.0.0.1",
     port: 8081,
     strictPort: true,

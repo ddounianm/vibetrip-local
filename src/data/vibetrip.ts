@@ -1,6 +1,9 @@
+/** Cities used as stable filter values across destination pages. */
 export type City = "Alger" | "Béjaïa" | "Oran" | "Annaba" | "Jijel";
+/** Activities represented both by destination tags and outing options. */
 export type Activity = "Plage" | "Paddle" | "Randonnée" | "Plongée" | "Pique-nique" | "Détente";
 
+/** Filter order is intentional: it follows the geography presented on the site. */
 export const CITIES: City[] = ["Alger", "Béjaïa", "Oran", "Annaba", "Jijel"];
 export const ACTIVITIES: Activity[] = [
   "Plage",
@@ -11,6 +14,7 @@ export const ACTIVITIES: Activity[] = [
   "Détente",
 ];
 
+/** Static, curated destination record used by discovery and home featured cards. */
 export type Destination = {
   id: string;
   name: string;
@@ -106,6 +110,7 @@ export const DESTINATIONS: Destination[] = [
   },
 ];
 
+/** Categories shown by the TalkBox filter. */
 export type QuestionCategory =
   "Psychologie" | "Sciences" | "Voyages" | "Société" | "Philosophie" | "Loisirs";
 export const QUESTION_CATEGORIES: QuestionCategory[] = [
@@ -117,8 +122,10 @@ export const QUESTION_CATEGORIES: QuestionCategory[] = [
   "Loisirs",
 ];
 
+/** Stable category/index ID makes favorites survive content edits better than the text alone. */
 export type Question = { id: string; category: QuestionCategory; text: string };
 
+/** Generates deterministic IDs without requiring manual numbering. */
 const q = (category: QuestionCategory, texts: string[]): Question[] =>
   texts.map((text, i) => ({ id: `${category}-${i}`, category, text }));
 
@@ -155,8 +162,13 @@ export const QUESTIONS: Question[] = [
   ]),
 ];
 
+/** Activity families used to group quick outings and richer experiences. */
 export type OutingKind = "Simple" | "Nautique" | "Aventure" | "Randonnée";
 
+/**
+ * Common shape for both quick outing buttons and experience cards.
+ * Optional metadata lets the planner show only details the provider actually has.
+ */
 export type Outing = {
   id: string;
   name: string;
@@ -170,6 +182,7 @@ export type Outing = {
   image?: string;
 };
 
+/** Low-friction defaults shown immediately in step one. */
 export const QUICK_OUTINGS: Outing[] = [
   { id: "plage", name: "Journée à la plage", kind: "Simple", pricePerPerson: 1500 },
   { id: "paddle", name: "Paddle", kind: "Simple", pricePerPerson: 2500 },
@@ -179,6 +192,7 @@ export const QUICK_OUTINGS: Outing[] = [
   { id: "randonnee", name: "Randonnée", kind: "Simple", pricePerPerson: 1000 },
 ];
 
+/** Curated paid experiences; prices remain indicative estimates. */
 export const EXPERIENCES: Outing[] = [
   {
     id: "kayak",
@@ -280,8 +294,10 @@ export const EXPERIENCES: Outing[] = [
   },
 ];
 
+/** One lookup source lets either selection path resolve the same outing record. */
 export const ALL_OUTINGS: Outing[] = [...QUICK_OUTINGS, ...EXPERIENCES];
 
+/** External CDN imagery for home sections; CSP explicitly allows this host. */
 export const UNIVERSE_IMAGES = {
   discover: "https://files.cdn-files-a.com/admin/system_photos_stock/800_6960da88d62d0.jpg",
   talk: "https://files.cdn-files-a.com/admin/system_photos_stock/800_695ccdf584746.jpg",

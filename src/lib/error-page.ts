@@ -1,3 +1,7 @@
+/**
+ * Self-contained HTML: this page is the last resort when SSR has already failed, so it must not
+ * depend on app bundles, Tailwind output or fonts being available. All styles are inlined for that reason.
+ */
 export function renderErrorPage(): string {
   return `<!doctype html>
 <html lang="en">

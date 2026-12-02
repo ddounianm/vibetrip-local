@@ -10,7 +10,9 @@ import { formatDZD } from "@/lib/plan";
 import { cn } from "@/lib/utils";
 
 type Props = {
-  selected?: Outing;
+  // Explicitly modeling the unselected state lets the route pass its array lookup without
+  // widening optional properties into a shape that exactOptionalPropertyTypes rejects.
+  selected: Outing | undefined;
   estimate: PlanEstimate | null;
   participants: number;
   budgetPerPerson: number | null;
@@ -20,6 +22,15 @@ type Props = {
   onEmailChange: (email: string) => void;
 };
 
+/**
+ * Bloc estimation de l'encart récapitulatif.
+ *
+ * Extrait de PlanSummary pour séparer les deux régimes d'affichage (avant / après sélection) : le
+ * parent garde la construction du `mailto`, ce composant ne fait que rendre l'estimation déjà
+ * calculée par `estimatePlan`. Les `budgetGap!` non nuls sont garantis par
+ * `withinBudget != null`, la comparaison restant dans `lib/plan` et non ici.
+ * Split out so the empty state and the priced state are each read once; no math happens here.
+ */
 function EstimateDetails({
   selected,
   estimate,
@@ -64,6 +75,15 @@ function EstimateDetails({
   );
 }
 
+/**
+ * Encart latif du plan : estimation + envoi par email.
+ *
+ * L'envoi passe par un `mailto:` construit dans `lib/plan-email` : VibeTrip ne stocke ni email ni
+ * paiement, la confirmation reste donc dans la boîte de l'utilisateur. `asChild={Boolean(selected)}`
+ * évite aussi un `<a>` imbriqué dans un `<button>` (HTML invalide) : sans sélection, on rend un
+ * simple `<span>` stylé en bouton désactivé, ce qui garde le libellé lisible sous le grisé.
+ * mailto keeps the app stateless; asChild only when there is a real href to avoid nested anchors.
+ */
 export function PlanSummary({
   selected,
   estimate,
@@ -86,6 +106,9 @@ export function PlanSummary({
         })
       : "";
 
+  // lg:sticky + lg:self-start : sans self-start, l'aside s'étirerait sur la hauteur de la grille et
+  // le sticky n'aurait aucune course à parcourir. top-24 décale l'encart sous l'en-tête en laissant
+  // de l'air ; les étapes du formulaire restent scrollables à gauche.
   return (
     <aside className="lg:sticky lg:top-24 lg:self-start">
       <div className="overflow-hidden rounded-[2rem] bg-gradient-sea text-sea-foreground shadow-lift">

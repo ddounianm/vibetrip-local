@@ -20,11 +20,15 @@ describe("estimatePlan", () => {
   });
 
   it("ignores an empty budget", () => {
+    // null means "no budget entered": withinBudget must stay null so the UI can hide the verdict
+    // instead of rendering a misleading true/false.
     expect(estimatePlan(800, 2, null).withinBudget).toBeNull();
   });
 });
 
 describe("clampParticipants", () => {
+  // Both out-of-range ends: the planner feeds this straight from a number input, so clamping is the
+  // only thing preventing absurd totals.
   it("keeps between 1 and 30 participants", () => {
     expect(clampParticipants(0)).toBe(1);
     expect(clampParticipants(45)).toBe(30);

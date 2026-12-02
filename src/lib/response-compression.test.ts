@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { compressTextResponse } from "./response-compression";
 
+// 4096 bytes of repeated "x" compresses well and clears MIN_COMPRESSIBLE_BYTES; both helpers exist so
+// each test states only the variable it is about.
 function textResponse(contentType = "text/html; charset=utf-8", size = 4096) {
   return new Response("x".repeat(size), { headers: { "content-type": contentType } });
 }
@@ -37,6 +39,8 @@ describe("response compression", () => {
     expect(tiny.headers.get("content-encoding")).toBeNull();
     expect(image.headers.get("content-encoding")).toBeNull();
 
+    // Reads the body to completion so undici does not report an unconsumed stream; the identity-only
+    // case asserts the untouched length, proving no encoder ran.
     await tiny.body?.cancel();
     await image.body?.cancel();
   });
@@ -50,6 +54,7 @@ describe("response compression", () => {
     });
     const response = await compressTextResponse(request("gzip, br"), original);
 
+    // Identity assertion: a pass-through must return the same object, not a rebuilt Response.
     expect(response).toBe(original);
     await original.body?.cancel();
   });

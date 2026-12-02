@@ -9,10 +9,21 @@ type Props = {
   onChange: (participants: number) => void;
 };
 
+/**
+ * Étape 2 : compteur de participants.
+ *
+ * `clampParticipants` est rappelé ici en plus des attributs min/max et du `disabled` : le clavier
+ * (flèches, saisie collée) peut sortir de la plage, et la borne doit rester une seule règle partagée
+ * avec l'estimateur de `lib/plan`. L'affichage utilise `<output aria-live="polite">` pour qu'un
+ * lecteur d'écran annonce la nouvelle valeur sans voler le focus.
+ * Clamping is defensive: native min/max does not stop keyboard or pasted values.
+ */
 export function ParticipantPicker({ participants, onChange }: Props) {
   return (
     <Step n={2} title="Combien de participants ?">
       <div className="flex items-center gap-4">
+        {/* Boutons désactivés aux bornes plutôt que masqués : les deux commandes restent en place,
+            ce qui évite un saut de mise en page et un annonceur qui perdrait un bouton. */}
         <Button
           variant="outline"
           size="icon"

@@ -14,6 +14,8 @@ import appCss from "../styles.css?url";
 import { SiteFooter, SiteHeader } from "@/components/site/SiteHeader";
 import { Toaster } from "@/components/ui/sonner";
 
+// Root-level fallbacks only: NotFoundComponent/ErrorComponent cover every child route, so a page
+// should not redefine them unless it needs different copy.
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -36,6 +38,8 @@ function NotFoundComponent() {
   );
 }
 
+// invalidate() clears the per-request QueryClient cache before retrying, so a failed loader is
+// refetched rather than replayed from a rejected cached promise.
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
@@ -114,6 +118,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+// RootComponent mounts the QueryClientProvider, so this shell must stay free of hooks that depend on
+// router context or query state; it only emits the document frame during SSR streaming.
 function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="fr">

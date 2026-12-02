@@ -1,3 +1,5 @@
+// TanStack Start emits inline hydration scripts and Tailwind emits inline style attributes, so
+// 'unsafe-inline' is unavoidable unless the server gains a per-response nonce pipeline.
 export const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -11,6 +13,7 @@ export const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
 ].join("; ");
 
+/** Headers safe to apply in every environment; HSTS is handled separately by protocol. */
 export const securityResponseHeaders = {
   "Content-Security-Policy": contentSecurityPolicy,
   "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -18,10 +21,12 @@ export const securityResponseHeaders = {
   "X-Frame-Options": "SAMEORIGIN",
 };
 
+/** Mutates a response so static route rules and dynamic SSR responses stay aligned. */
 export function applySecurityHeaders(headers: Headers, secure: boolean) {
   for (const [name, value] of Object.entries(securityResponseHeaders)) {
     headers.set(name, value);
   }
+  // Browsers ignore HSTS over HTTP; set it only when the request URL is genuinely secure.
   if (secure) {
     headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   }

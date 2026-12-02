@@ -11,6 +11,11 @@ const NAV = [
   { to: "/letsgo", label: "Let's Go" },
 ] as const;
 
+/**
+ * Logo exporté : l'en-tête et le pied de page pointent tous deux vers "/", donc un seul
+ * composant évite la duplication du lien racine et de sa typo display.
+ * Exported because both the header and the footer link to the home route.
+ */
 export function Logo({ className }: { className?: string }) {
   return (
     <Link
@@ -25,12 +30,26 @@ export function Logo({ className }: { className?: string }) {
   );
 }
 
+/**
+ * En-tête collant ; la hauteur `h-16` (4rem) est la valeur de décalage reprise par les
+ * éléments sticky/en dessous (`top-16` dans DiscoverFilterBar, le `min-h-[calc(100vh-4rem)]`
+ * du HomeHero). Modifier cette hauteur implique de mettre à jour ces offsets ailleurs.
+ * Sticky header whose 4rem height is the offset hard-coded by consumers below it.
+ */
 export function SiteHeader() {
+  // Le menu mobile vit ici plutôt que dans un composant séparé : il ne vit que le temps d'un
+  // clic et doit se refermer dès qu'un lien change de route.
+  // Kept local so closing on navigation stays a one-line onClick instead of shared state.
   const [open, setOpen] = useState(false);
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur-lg">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <Logo />
+        {/* Les deux jeux de liens (desktop + mobile) sont rendus simultanément et séparés par des
+            media queries Tailwind : c'est ce qui garde la navigation accessible sans JavaScript,
+            le bouton burger n'étant qu'un confort visuel.
+            Both nav lists ship in the DOM and are toggled by breakpoints, so navigation keeps
+            working before hydration / with JS disabled. */}
         <nav className="hidden items-center gap-1 md:flex">
           {NAV.map((item) => (
             <Link
@@ -75,6 +94,11 @@ export function SiteHeader() {
   );
 }
 
+/**
+ * Pied de page exporté depuis ce fichier (plutôt qu'un fichier dédié) car il partage la liste
+ * `NAV` et le `Logo` avec l'en-tête : une seule source pour les liens du site.
+ * Lives next to SiteHeader on purpose: it reuses NAV and Logo so footer links cannot drift.
+ */
 export function SiteFooter() {
   return (
     <footer className="bg-sea-deep text-sea-foreground">

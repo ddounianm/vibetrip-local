@@ -11,6 +11,7 @@ type ServerEntry = {
 
 let serverEntryPromise: Promise<ServerEntry> | undefined;
 
+// The server entry is imported lazily so startup can install error capture before SSR modules run.
 async function getServerEntry(): Promise<ServerEntry> {
   if (!serverEntryPromise) {
     serverEntryPromise = import("@tanstack/react-start/server-entry").then(
@@ -22,6 +23,7 @@ async function getServerEntry(): Promise<ServerEntry> {
 
 // h3 swallows in-handler throws into a normal 500 Response with body
 // {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
+/** Converts an h3 JSON crash payload into a human-readable error page. */
 async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
   if (response.status < 500) return response;
   const contentType = response.headers.get("content-type") ?? "";
@@ -37,6 +39,7 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   });
 }
 
+/** Recognizes the narrow, stable body shape emitted when h3 swallows a handler throw. */
 function isH3SwallowedErrorBody(body: string): boolean {
   try {
     const payload = JSON.parse(body) as { unhandled?: unknown; message?: unknown };
@@ -46,6 +49,7 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+/** Uses the request protocol exposed by the runtime; local HTTP requests deliberately get no HSTS. */
 function isSecureRequest(request: Request): boolean {
   try {
     return new URL(request.url).protocol === "https:";
@@ -61,6 +65,7 @@ function errorResponse(): Response {
   });
 }
 
+/** Applies transport protection before compression so headers remain deterministic. */
 async function finalizeResponse(request: Request, response: Response): Promise<Response> {
   applySecurityHeaders(response.headers, isSecureRequest(request));
   return await compressTextResponse(request, response);

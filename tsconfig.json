@@ -7,6 +7,7 @@
     "eslint.config.js"
   ],
   "compilerOptions": {
+    // Vite and Nitro do the emitting; tsc only ever type-checks, so no output paths are configured.
     "target": "ES2022",
     "jsx": "react-jsx",
     "module": "ESNext",
@@ -14,6 +15,7 @@
     "types": ["vite/client", "vitest/globals"],
 
     "moduleResolution": "Bundler",
+    // Required by the "./src/lib/security-headers.ts" style import in vite.config.ts.
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": false,
     "noEmit": true,
@@ -25,6 +27,9 @@
     "noFallthroughCasesInSwitch": true,
     "noImplicitOverride": true,
     "noImplicitReturns": true,
+    // Generated shadcn/ui and routeTree files use bracket access on props/records; these stricter
+    // flags are enabled deliberately, so new code must guard lookups (see noUncheckedIndexedAccess
+    // handling in src/routes/talkbox.tsx) rather than loosen this config.
     "noPropertyAccessFromIndexSignature": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,

@@ -19,6 +19,16 @@ type Props = {
   style?: React.CSSProperties;
 };
 
+/**
+ * Carte de destination réutilisée par Blue Escape et la page d'accueil.
+ * Destination card shared by the Discover page and the home page.
+ *
+ * `onToggleFavorite` est optionnel car l'accueil affiche les cartes sans état de favoris :
+ * le bouton cœur n'est pas rendu du tout plutôt que désactivé, pour ne pas proposer une
+ * action muette aux lecteurs d'écran.
+ * Optional because the home page renders cards without favorite state: the heart is omitted
+ * rather than disabled so assistive tech never meets an inert control.
+ */
 export function DestinationCard({ destination: d, favorite, onToggleFavorite, style }: Props) {
   return (
     <Dialog>
@@ -27,6 +37,9 @@ export function DestinationCard({ destination: d, favorite, onToggleFavorite, st
         className="group animate-rise overflow-hidden rounded-3xl bg-card shadow-soft transition-shadow hover:shadow-lift"
       >
         <div className="relative aspect-[4/3] overflow-hidden">
+          {/* Ratio figé + width/height explicites : la carte réserve sa place avant le chargement
+              de l'image, ce qui évite le décalage de mise en page du au lazy-loading.
+              Fixed ratio plus explicit dimensions reserve space before the lazy image decodes. */}
           <img
             src={d.image}
             alt={`${d.name} — ${d.city}`}

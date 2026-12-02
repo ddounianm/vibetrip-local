@@ -10,6 +10,14 @@ type Props = {
   onSelect: (id: string) => void;
 };
 
+/**
+ * Carte d'expérience (variante riche d'une sortie).
+ *
+ * Le `ring-4` signale la sélection en plus du libellé du bouton : un anneau ne modifie pas la boîte
+ * du conteneur, contrairement à une bordure, donc les quatre cartes de la rangée gardent la même
+ * hauteur quand l'une d'elles est choisie.
+ * Ring instead of border: it paints outside the box, so selecting one card cannot reflow the row.
+ */
 function ExperienceCard({
   experience,
   selected,
@@ -47,6 +55,8 @@ function ExperienceCard({
         </div>
       </div>
       <div className="flex flex-1 flex-col p-5">
+        {/* flex-1 sur la description : les blocs prix/duree et le CTA s'alignent ainsi en bas de
+            chaque carte meme quand les textes font des longueurs differentes. */}
         <h3 className="text-lg font-semibold">{experience.name}</h3>
         <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-muted-foreground">
           <MapPin className="size-3" /> {experience.region}
@@ -68,6 +78,14 @@ function ExperienceCard({
   );
 }
 
+/**
+ * Catalogue des nouvelles expériences, ancré sous l'étape 1.
+ *
+ * `id="experiences"` + `scroll-mt-20` : le lien « plus bas » d'ActivityPicker saute ici, et le
+ * scroll-margin compense l'en-tête collant pour que le titre ne disparaisse pas dessous.
+ * Le composant reste sans état : `selectedId` vient de la route, seule source du plan.
+ * scroll-mt compensates for the sticky header when #experiences is targeted by the anchor link.
+ */
 export function ExperienceSection({ selectedId, onSelect }: Props) {
   return (
     <section id="experiences" className="scroll-mt-20 bg-sand py-20">

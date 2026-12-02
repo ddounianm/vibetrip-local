@@ -1,3 +1,8 @@
+/**
+ * Bandeau d'intro de Let's Go. Purement statique (pas de props) : le texte annonce les trois
+ * étapes ci-dessous et doit rester lisible avant toute selection, donc rien ici ne depend du plan.
+ * Static on purpose — it frames the wizard before any state exists.
+ */
 export function LetsGoHero() {
   return (
     <section className="bg-sand">

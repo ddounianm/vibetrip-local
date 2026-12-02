@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Outing } from "@/data/vibetrip";
 import { buildPlanMailto } from "./plan-email";
 
+// Fixture keeps every optional Outing field populated; the second test deletes them case by case.
 const outing: Outing = {
   id: "plage",
   name: "Journée à la plage",
@@ -24,6 +25,7 @@ describe("plan email", () => {
     });
     const body = new URL(mailto).searchParams.get("body") ?? "";
 
+    // The prefix asserts the address was percent-encoded (@ -> %40) while still landing in mailto:.
     expect(mailto.startsWith("mailto:amina%40example.test?subject=")).toBe(true);
     expect(body).toContain("Journée à la plage (Béjaïa)");
     expect(body).toContain("Durée estimée : 1 journée");
@@ -33,8 +35,12 @@ describe("plan email", () => {
   });
 
   it("omits optional lines when no budget or duration is available", () => {
+    // Omitting the property rather than assigning undefined is required by exactOptionalPropertyTypes.
+    const { duration: _duration, ...outingWithoutDuration } = outing;
+    // Reading the body back through URLSearchParams proves the encoding survives a real mailto
+    // round-trip, rather than only matching a substring of the raw string.
     const mailto = buildPlanMailto({
-      outing: { ...outing, duration: undefined },
+      outing: outingWithoutDuration,
       estimate: { perPerson: 1500, total: 1500, budgetGap: null, withinBudget: null },
       participants: 1,
       budgetPerPerson: null,

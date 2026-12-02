@@ -12,14 +12,17 @@ function record(error: unknown) {
 // no stack, no cause — so a plain console.error(error) reaches the log pipeline with
 // the failure detail stripped. Expand Error-like args into a string that keeps the
 // message, stack, and the full cause chain.
+// Bounded so a deep or cyclic cause chain cannot hang the log pipeline while trying to describe one error.
 const CAUSE_DEPTH_LIMIT = 5;
 const DESCRIPTION_LENGTH_LIMIT = 8_000;
 
+/** Rebuilds an Error message, status and bounded cause chain for log pipelines. */
 export function describeError(error: unknown): string {
   const parts: string[] = [];
   let current: unknown = error;
   for (let depth = 0; depth < CAUSE_DEPTH_LIMIT && current != null; depth++) {
     if (!(current instanceof Error)) {
+      // A non-Error cause ends the chain: there is nothing further with a .cause to walk.
       parts.push(typeof current === "string" ? current : safeStringify(current));
       break;
     }
@@ -31,12 +34,14 @@ export function describeError(error: unknown): string {
   return parts.join("\n").slice(0, DESCRIPTION_LENGTH_LIMIT);
 }
 
+/** Reads non-serializable HTTP status fields without assuming a framework-specific error type. */
 function describeStatus(error: Error): string {
   const { status, statusCode } = error as { status?: unknown; statusCode?: unknown };
   const value = status ?? statusCode;
   return typeof value === "number" ? ` (status ${value})` : "";
 }
 
+/** Serializes unexpected values while avoiding a recursive stringify failure. */
 function safeStringify(value: unknown): string {
   try {
     return JSON.stringify(value) ?? String(value);
@@ -62,6 +67,8 @@ console.error = (...args: unknown[]) => {
   originalConsoleError(...expanded);
 };
 
+// Client bundles also import this module, and those runtimes have no addEventListener on globalThis;
+// the guard keeps the side-effect import from throwing there.
 if (typeof globalThis.addEventListener === "function") {
   globalThis.addEventListener("error", (event) => record((event as ErrorEvent).error ?? event));
   globalThis.addEventListener("unhandledrejection", (event) =>
@@ -69,6 +76,7 @@ if (typeof globalThis.addEventListener === "function") {
   );
 }
 
+/** Returns a still-valid captured error once, preventing stale errors from later responses. */
 export function consumeLastCapturedError(): unknown {
   if (!lastCapturedError) return undefined;
   if (Date.now() - lastCapturedError.at > TTL_MS) {

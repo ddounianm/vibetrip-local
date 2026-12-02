@@ -33,6 +33,9 @@ export const Route = createFileRoute("/letsgo")({
 });
 
 function LetsGo() {
+  // Route owns planner state so price math stays in src/lib/plan.ts and the ui/site components
+  // remain presentational. budget is kept as the raw string input and parsed per render, which lets
+  // an empty or partial field fall back to null instead of poisoning the estimate with NaN.
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [participants, setParticipants] = useState(4);
   const [budget, setBudget] = useState("");
@@ -42,11 +45,15 @@ function LetsGo() {
 
   const selected = ALL_OUTINGS.find((outing) => outing.id === selectedId);
   const budgetValue = budget ? Number(budget) : null;
+  // Memoised because PlanSummary re-renders on every keystroke of the contact fields, which must not
+  // recompute the estimate.
   const estimate = useMemo(
     () => (selected ? estimatePlan(selected.pricePerPerson, participants, budgetValue) : null),
     [selected, participants, budgetValue],
   );
 
+  // Choosing from the lower section jumps back to the planner; scroll-mt-20 on that section clears
+  // the sticky header so the heading is not hidden after the jump.
   const pickExperience = (id: string) => {
     setSelectedId(id);
     plannerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
