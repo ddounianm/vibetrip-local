@@ -30,9 +30,9 @@ https://github.com/ddounianm/vibetrip-local.git
 
 Install the following before running the project:
 
-- Git
-- Node.js 22.12 or newer
-- Bun 1.4 or newer
+- Git 2.52.0 or newer
+- Node.js 22.12.0 or newer
+- Bun 1.4.5 or newer
 
 See [requirements.txt](requirements.txt) for the system requirement checklist. JavaScript package dependencies are defined in [package.json](package.json) and locked in [bun.lock](bun.lock); this is not a Python project and does not use `pip`.
 

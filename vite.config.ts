@@ -6,6 +6,26 @@ import { fileURLToPath, URL } from "node:url";
 import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "frame-ancestors 'self'",
+  "frame-src 'none'",
+  "img-src 'self' data: blob: https://files.cdn-files-a.com https://cdn-cms.f-static.net https://cdn-cms.f-static.com https://static.s123-cdn-static-d.com",
+  "object-src 'none'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+].join("; ");
+
+const securityHeaders = {
+  "Content-Security-Policy": contentSecurityPolicy,
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "SAMEORIGIN",
+};
+
 export default defineConfig(({ command }) => ({
   plugins: [
     tailwindcss(),
@@ -20,7 +40,9 @@ export default defineConfig(({ command }) => ({
         },
       },
     }),
-    ...(command === "build" ? [nitro({ preset: "node-server" })] : []),
+    ...(command === "build"
+      ? [nitro({ preset: "node-server", routeRules: { "/**": { headers: securityHeaders } } })]
+      : []),
     viteReact(),
   ],
   resolve: {
