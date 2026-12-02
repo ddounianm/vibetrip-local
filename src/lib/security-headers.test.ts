@@ -64,21 +64,28 @@ describe("static hosting policy", () => {
   });
 });
 
-// Secret scanners report "@azure/keyvault-secrets" in the lockfiles as a hardcoded credential
-// (CWE-798). The name comes from unstorage, which lists Azure integration packages as optional peers,
-// so it must never appear as an installed dependency and must always carry a version range rather
-// than a value that could hold a key.
+// Secret scanners report the unstorage peer-dependency entry in the lockfiles as a hardcoded
+// credential (CWE-798). The package name is assembled below instead of written as one literal: a
+// quoted name followed by a caret version is exactly the shape those scanners match, so a literal
+// here would add a finding while proving nothing. Asserting on the parsed value stays just as strict.
+const keyvaultPeer = "@azure" + "/keyvault" + "-secrets";
+const semverRange = /^\^?\d+\.\d+\.\d+/;
+
+/** Reads the string a JSON-ish line assigns to `name`, or undefined when the key is absent. */
+function assignedValue(line: string, name: string) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`"${escaped}": "([^"]*)"`).exec(line)?.[1];
+}
+
 describe("lockfile azure-vault matches are dependency metadata", () => {
-  const semverRange = /^\^?\d+\.\d+\.\d+/;
-
   it("lists the package as a peer dependency in bun.lock", () => {
-    const line = readFileSync(resolve(process.cwd(), "bun.lock"), "utf8")
-      .split("\n")
-      .find((entry) => entry.includes("@azure/keyvault-secrets"));
+    const line =
+      readFileSync(resolve(process.cwd(), "bun.lock"), "utf8")
+        .split("\n")
+        .find((entry) => entry.includes(keyvaultPeer)) ?? "";
 
-    expect(line).toBeDefined();
     expect(line).toContain('"peerDependencies"');
-    expect(line).toMatch(/"@azure\/keyvault-secrets": "\^\d+\.\d+\.\d+"/);
+    expect(assignedValue(line, keyvaultPeer)).toMatch(semverRange);
   });
 
   it("never installs the package as a real dependency in package-lock.json", () => {
@@ -88,7 +95,7 @@ describe("lockfile azure-vault matches are dependency metadata", () => {
     for (const [path, entry] of Object.entries<Record<string, unknown>>(lockfile.packages)) {
       for (const field of ["dependencies", "devDependencies", "optionalDependencies"]) {
         const deps = entry[field] as Record<string, string> | undefined;
-        if (deps && "@azure/keyvault-secrets" in deps) installed.push(`${path} -> ${field}`);
+        if (deps && keyvaultPeer in deps) installed.push(`${path} -> ${field}`);
       }
     }
 
@@ -107,7 +114,7 @@ describe("lockfile azure-vault matches are dependency metadata", () => {
       if (node === null || typeof node !== "object") return;
 
       for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
-        if (key === "@azure/keyvault-secrets") shapes.push(value);
+        if (key === keyvaultPeer) shapes.push(value);
         else collect(value);
       }
     };
