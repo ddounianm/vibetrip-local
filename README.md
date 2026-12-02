@@ -116,6 +116,12 @@ On macOS or Linux:
 PORT=8082 bun run preview
 ```
 
+## Security and performance
+
+The production build applies CSP, HSTS, `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers to HTML, JavaScript, CSS, and image responses. Nitro also generates gzip and Brotli variants of eligible static assets. The server entry adds the same security headers and Brotli or gzip compression for dynamic text responses that do not already have an encoding.
+
+The homepage hero is served as a 1440-pixel WebP image when the browser supports it, with the original JPEG available as a fallback.
+
 ## Project structure
 
 ```text
@@ -129,7 +135,7 @@ src/
   routes/               File-based application routes
   test/                 Test setup and routing tests
   router.tsx            Router configuration
-  server.ts             Server entry and SSR error handling
+  server.ts             Server entry, SSR error handling, headers, and compression
   start.ts              Server middleware configuration
   styles.css            Global styles
 ```

@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Compass, MessageCircle, Sun } from "lucide-react";
 
-import hero from "@/assets/hero-cove.jpg";
+import heroJpg from "@/assets/hero-cove.jpg";
+import heroWebp from "@/assets/hero-cove.webp";
 import { DestinationCard } from "@/components/site/DestinationCard";
 import { Button } from "@/components/ui/button";
 import { DESTINATIONS, UNIVERSE_IMAGES } from "@/data/vibetrip";
@@ -66,13 +67,16 @@ function Index() {
     <>
       {/* Hero */}
       <section className="relative isolate flex min-h-[calc(100vh-4rem)] items-end overflow-hidden">
-        <img
-          src={hero}
-          alt="Crique turquoise entre falaises sur la côte méditerranéenne"
-          width={1920}
-          height={1088}
-          className="absolute inset-0 -z-10 size-full object-cover"
-        />
+        <picture className="absolute inset-0 -z-10 size-full">
+          <source srcSet={heroWebp} type="image/webp" />
+          <img
+            src={heroJpg}
+            alt="Crique turquoise entre falaises sur la côte méditerranéenne"
+            width={1440}
+            height={816}
+            className="size-full object-cover"
+          />
+        </picture>
         <div className="absolute inset-0 -z-10 bg-veil" />
         <div className="mx-auto w-full max-w-6xl px-5 pb-20 pt-40 text-sea-foreground">
           <p className="eyebrow animate-rise text-sun">Découvrir • Échanger • Sortir</p>

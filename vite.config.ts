@@ -5,26 +5,7 @@ import { nitro } from "nitro/vite";
 import { fileURLToPath, URL } from "node:url";
 import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
-
-const contentSecurityPolicy = [
-  "default-src 'self'",
-  "base-uri 'self'",
-  "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com",
-  "font-src 'self' https://fonts.gstatic.com",
-  "frame-ancestors 'self'",
-  "frame-src 'none'",
-  "img-src 'self' data: blob: https://files.cdn-files-a.com https://cdn-cms.f-static.net https://cdn-cms.f-static.com https://static.s123-cdn-static-d.com",
-  "object-src 'none'",
-  "script-src 'self' 'unsafe-inline'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-].join("; ");
-
-const securityHeaders = {
-  "Content-Security-Policy": contentSecurityPolicy,
-  "Referrer-Policy": "strict-origin-when-cross-origin",
-  "X-Content-Type-Options": "nosniff",
-  "X-Frame-Options": "SAMEORIGIN",
-};
+import { securityResponseHeaders } from "./src/lib/security-headers.ts";
 
 export default defineConfig(({ command }) => ({
   plugins: [
@@ -41,7 +22,20 @@ export default defineConfig(({ command }) => ({
       },
     }),
     ...(command === "build"
-      ? [nitro({ preset: "node-server", routeRules: { "/**": { headers: securityHeaders } } })]
+      ? [
+          nitro({
+            preset: "node-server",
+            compressPublicAssets: { gzip: true, brotli: true },
+            routeRules: {
+              "/**": {
+                headers: {
+                  ...securityResponseHeaders,
+                  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+                },
+              },
+            },
+          }),
+        ]
       : []),
     viteReact(),
   ],
